@@ -89,3 +89,38 @@ To retain an existing SQLite deployment, reuse its volume and explicitly set
 `POWERCONTEXT_SERVER_DATABASE_KIND=sqlite`. Switching to SeekDB does not migrate
 SQLite data. See the [upstream container documentation](https://github.com/oceanbase/powercontext/blob/powercontext-v1.6.2/docker/README.md)
 for database, inference and observability configuration.
+
+## Automatic upstream release notifications
+
+`auto-release-powercontext.yml` accepts `powercontext-release` repository-dispatch
+notifications and manual dispatches. Both require a published stable
+`powercontext-vX.Y.Z` tag and its full source SHA. The receiver verifies that the
+upstream tag still points to that SHA. Explicit version/SHA inputs override the
+local lock files for that run; the files remain the defaults for manual tag
+releases and local builds.
+
+Manual dispatch defaults to `dry_run=true`: build and test both architectures
+without registry login or publication. Repository-dispatch payloads also default
+to a dry run unless `client_payload.dry_run` is the JSON boolean `false`.
+Automatic publication updates version tags only, never `latest`.
+
+After all three registries succeed, the workflow writes an annotated receipt tag
+`powercontext-image-published-X.Y.Z` in this repository. Its message records the
+upstream revision, workflow revision and run URL. Automatic requests for an
+already recorded version/revision skip publishing; a different revision for the
+same version is rejected. Receipt tags must be retained and the workflow token
+must be allowed to create them. The automatic queue includes checking and writing
+this receipt. Existing manual releases do not have these receipts; avoid sending
+an automatic publication request for an already manually published version.
+
+The sender's successful dispatch means the receiver was queued, not that images
+were published. Follow the separate image run. For partial failures, rerun failed
+jobs within the seven-day artifact retention period so the publish job reuses the
+tested archives. If only receipt creation failed, rerun that job. Do not delete a
+receipt or force-move a version tag to work around a source mismatch.
+
+The notification hook belongs after the upstream release verification jobs. It
+requires a GitHub App token or fine-grained PAT with Contents write access to
+`oceanbase/docker-images`; the upstream repository's own `GITHUB_TOKEN` is not a
+cross-repository credential. Merge the receiver into this repository's default
+branch before enabling notifications.

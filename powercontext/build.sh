@@ -5,8 +5,8 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source_dir=${1:?Usage: build.sh SOURCE_DIR IMAGE ARCH}
 image=${2:?Image tag required}
 arch=${3:?Architecture required (amd64 or arm64)}
-version=$(cat "$root/VERSION")
-revision=$(cat "$root/SOURCE_REVISION")
+version=${RELEASE_VERSION:-$(cat "$root/VERSION")}
+revision=${RELEASE_REVISION:-$(cat "$root/SOURCE_REVISION")}
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
 [[ "$arch" == amd64 || "$arch" == arm64 ]]

@@ -3,6 +3,12 @@ name: test and release powercontext
 on:
   workflow_call:
     inputs:
+      version:
+        type: string
+        default: ''
+      source_revision:
+        type: string
+        default: ''
       tag_name:
         required: true
         type: string
@@ -31,10 +37,11 @@ jobs:
         env:
           RELEASE_TAG: ${{ inputs.tag_name }}
           PROMOTE_LATEST: ${{ inputs.latest }}
+          RELEASE_VERSION: ${{ inputs.version }}
         shell: bash
         run: |
           set -euo pipefail
-          version=$(cat powercontext/VERSION)
+          version=${RELEASE_VERSION:-$(cat powercontext/VERSION)}
           prefix=powercontext-
           if [[ "$PROMOTE_LATEST" == true ]]; then
             prefix=latest-powercontext-
@@ -50,6 +57,8 @@ jobs:
     uses: ./.github/workflows/reusable-build-and-test-powercontext.yml
     with:
       artifact-retention-days: 7
+      version: ${{ inputs.version }}
+      source_revision: ${{ inputs.source_revision }}
 
   release:
     needs: [set-version, build-and-test]

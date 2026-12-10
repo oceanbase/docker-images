@@ -16,5 +16,14 @@ permissions:
   contents: read
 
 jobs:
+  release-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check automatic release admission and receipt behavior
+        run: |
+          bash -n powercontext/build.sh
+          python3 -m unittest discover -s powercontext -p 'test_*.py' -v
+
   test:
     uses: ./.github/workflows/reusable-build-and-test-powercontext.yml
