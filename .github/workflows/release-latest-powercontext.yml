@@ -1,0 +1,19 @@
+name: release latest powercontext
+
+on:
+  push:
+    tags:
+      - 'latest-powercontext-[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  release:
+    if: github.repository == 'oceanbase/docker-images'
+    uses: ./.github/workflows/reusable-test-and-release-powercontext.yml
+    secrets: inherit
+    with:
+      tag_name: ${{ github.ref_name }}
+      latest: true

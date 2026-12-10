@@ -1,0 +1,29 @@
+name: test powercontext
+
+on:
+  pull_request:
+    paths:
+      - 'powercontext/**'
+      - '.github/workflows/*powercontext.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'powercontext/**'
+      - '.github/workflows/*powercontext.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check automatic release admission and receipt behavior
+        run: |
+          bash -n powercontext/build.sh
+          python3 -m unittest discover -s powercontext -p 'test_*.py' -v
+
+  test:
+    uses: ./.github/workflows/reusable-build-and-test-powercontext.yml

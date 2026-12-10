@@ -1,0 +1,89 @@
+name: build and test powercontext
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        default: ''
+      source_revision:
+        type: string
+        default: ''
+      artifact-retention-days:
+        type: number
+        default: 1
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read source lock
+        id: source
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_REVISION: ${{ inputs.source_revision }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "$RELEASE_VERSION" || -n "$RELEASE_REVISION" ]]; then
+            [[ -n "$RELEASE_VERSION" && -n "$RELEASE_REVISION" ]]
+            version=$RELEASE_VERSION
+            revision=$RELEASE_REVISION
+          else
+            version=$(cat powercontext/VERSION)
+            revision=$(cat powercontext/SOURCE_REVISION)
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Check out the upstream release
+        uses: actions/checkout@v5
+        with:
+          repository: oceanbase/powercontext
+          ref: powercontext-v${{ steps.source.outputs.version }}
+          path: upstream
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Build locked production source and test runtime
+        env:
+          ARCH: ${{ matrix.arch }}
+          RELEASE_VERSION: ${{ steps.source.outputs.version }}
+          RELEASE_REVISION: ${{ steps.source.outputs.revision }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="powercontext:test-${GITHUB_RUN_ID}-${ARCH}"
+          bash powercontext/build.sh upstream "$image" "$ARCH"
+          python3 upstream/scripts/ci_docker_smoke.py --image "$image" --output smoke
+          mkdir -p images
+          docker save "$image" -o "images/$ARCH.tar"
+      - name: Upload smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: powercontext-smoke-${{ matrix.arch }}
+          path: smoke/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Upload tested image
+        uses: actions/upload-artifact@v4
+        with:
+          name: powercontext-tested-${{ matrix.arch }}
+          path: images/*.tar
+          compression-level: 0
+          retention-days: ${{ inputs.artifact-retention-days }}
+          if-no-files-found: error

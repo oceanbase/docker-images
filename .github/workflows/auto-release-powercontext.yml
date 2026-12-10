@@ -1,0 +1,87 @@
+name: auto release powercontext
+run-name: PowerContext ${{ inputs.release_tag || github.event.client_payload.release_tag }}
+
+on:
+  repository_dispatch:
+    types: [powercontext-release]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published stable upstream tag (powercontext-vX.Y.Z)
+        required: true
+        type: string
+      source_revision:
+        description: Full upstream source commit SHA
+        required: true
+        type: string
+      dry_run:
+        description: Build and test only, without publishing or recording a receipt
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# This queue includes receipt checking and recording, so duplicate notifications
+# cannot both pass the initial check. The reusable publisher has its own queue.
+concurrency:
+  group: auto-release-powercontext
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.repository == 'oceanbase/docker-images'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.source.outputs.version }}
+      revision: ${{ steps.source.outputs.revision }}
+      dry_run: ${{ steps.source.outputs.dry_run }}
+      published: ${{ steps.source.outputs.published }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate upstream release and publication receipt
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 powercontext/auto-release.py resolve
+
+  test:
+    needs: resolve
+    if: needs.resolve.outputs.dry_run == 'true'
+    uses: ./.github/workflows/reusable-build-and-test-powercontext.yml
+    with:
+      version: ${{ needs.resolve.outputs.version }}
+      source_revision: ${{ needs.resolve.outputs.revision }}
+
+  publish:
+    needs: resolve
+    if: needs.resolve.outputs.dry_run == 'false' && needs.resolve.outputs.published == 'false'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/reusable-test-and-release-powercontext.yml
+    secrets: inherit
+    with:
+      tag_name: powercontext-${{ needs.resolve.outputs.version }}
+      latest: false
+      version: ${{ needs.resolve.outputs.version }}
+      source_revision: ${{ needs.resolve.outputs.revision }}
+
+  receipt:
+    needs: [resolve, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Record completed publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ needs.resolve.outputs.version }}
+          RELEASE_REVISION: ${{ needs.resolve.outputs.revision }}
+        run: python3 powercontext/auto-release.py receipt
