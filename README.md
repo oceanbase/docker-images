@@ -11,6 +11,7 @@ This repository contains [Dockerfiles](https://docs.docker.com/engine/reference/
 - **ob-configserver**: OceanBase configuration server
 - **obbinlog-ce**: OceanBase database with binlog service (includes Observer, OBProxy, and Binlog components)
 - **oceanbase-cloud-native**: Cloud-native optimized OceanBase version
+- **powercontext**: [PowerContext production Server](powercontext/README.md), with embedded SeekDB, native amd64/arm64 smoke tests and three-registry publication
 
 ## obdiag Images
 

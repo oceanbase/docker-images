@@ -1,0 +1,20 @@
+name: test powercontext
+
+on:
+  pull_request:
+    paths:
+      - 'powercontext/**'
+      - '.github/workflows/*powercontext.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'powercontext/**'
+      - '.github/workflows/*powercontext.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/reusable-build-and-test-powercontext.yml
