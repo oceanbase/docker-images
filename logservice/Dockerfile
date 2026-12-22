@@ -1,5 +1,5 @@
 # The same resulting image is used by Operator and Compose.
-FROM quay.io/oceanbase/oceanbase-helper:2.4.0@sha256:df32d0d10ea3c16b941fcf15dbbf1e9de85205505a9077b5b882a7f9809c91ac AS helper
+FROM quay.io/oceanbase/oceanbase-helper:2.4.0@sha256:a267d42594a5e40c826dc2dc059b8d72650a123e9931bd9563784d841353d881 AS helper
 FROM alibaba-cloud-linux-3-registry.cn-hangzhou.cr.aliyuncs.com/alinux3/alinux3@sha256:e5791e41fc76bcd6de81842fd808f07a12913869315f150c7b07f9ed28cef9e7
 USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
