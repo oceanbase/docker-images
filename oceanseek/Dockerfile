@@ -1,5 +1,10 @@
 # The same resulting image is used by Operator and Compose.
-FROM quay.io/oceanbase/oceanbase-helper:2.4.0@sha256:df32d0d10ea3c16b941fcf15dbbf1e9de85205505a9077b5b882a7f9809c91ac AS helper
+FROM --platform=$BUILDPLATFORM public.ecr.aws/docker/library/golang:1.25@sha256:699337d620559a59b4a2bb298ad59611e535d2ee755a34cf2d2a98f37578dc80 AS helper
+ARG TARGETARCH
+WORKDIR /src
+RUN --mount=type=bind,source=oceanseek/helper/build.sh,target=/tmp/build-helper.sh \
+    bash /tmp/build-helper.sh
+
 FROM scratch AS obshell-amd64
 ADD --checksum=sha256:6f864be226bfd77ade853dd98b9848761d3e82f2fff277f273f54efaabfb781f https://mirrors.oceanbase.com/community/stable/el/7/x86_64/obshell-4.5.1.3-12026111915.el7.x86_64.rpm /obshell.rpm
 
@@ -13,7 +18,7 @@ USER root
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 RUN --mount=type=bind,source=oceanseek/install-runtime.sh,target=/tmp/install-runtime.sh \
     bash /tmp/install-runtime.sh
-COPY --from=helper /home/admin/oceanbase/bin/oceanbase-helper /home/admin/oceanbase/bin/oceanbase-helper
+COPY --from=helper /out/oceanbase-helper /home/admin/oceanbase/bin/oceanbase-helper
 COPY oceanseek/helper/LICENSE /usr/share/licenses/oceanbase-helper/LICENSE
 ARG VERSION
 RUN set -eu; \
