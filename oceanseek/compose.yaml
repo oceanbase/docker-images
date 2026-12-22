@@ -9,12 +9,8 @@
 #   docker compose up -d && docker compose logs --no-log-prefix observer-bootstrap
 # Open the printed obshell URL in your browser and sign in as root. To read the initial password in a private terminal, run:
 #   sudo docker compose exec observer cat /run/secrets/ob_root_password
-# SQL (32881) and obshell (32886) bind to 127.0.0.1 by default. Use a trusted Docker host.
-# For remote access after bootstrap, forward both ports over SSH from your workstation:
-#   ssh -N -L 32881:127.0.0.1:32881 -L 32886:127.0.0.1:32886 user@docker-host
-# On Docker Engine versions before 28, isolate the host from untrusted peers on the same L2 network.
-# Keep bootstrap private and protect dashboard HTTP with a secure tunnel. Only override
-# OBSERVER_SQL_BIND_ADDRESS or OBSHELL_BIND_ADDRESS on a protected network.
+# By default, Docker publishes SQL on TCP port 32881 and obshell on TCP port 32886 on all host IPv4 addresses.
+# Clients must be able to reach those ports. For hosts behind NAT, configure port forwarding on the upstream network.
 # To use different ports, export OBSERVER_SQL_HOST_PORT or OBSHELL_HOST_PORT before startup.
 # On hosts with multiple network interfaces, set HOST_ACCESS_IP to choose the address shown for ports bound to all interfaces.
 #
@@ -81,8 +77,8 @@ services:
       oceanseek:
         aliases: [observer, logservice-1, logservice-2, logservice-3]
     ports:
-      - "${OBSERVER_SQL_BIND_ADDRESS:-127.0.0.1}:${OBSERVER_SQL_HOST_PORT:-32881}:2881"
-      - "${OBSHELL_BIND_ADDRESS:-127.0.0.1}:${OBSHELL_HOST_PORT:-32886}:2886"
+      - "${OBSERVER_SQL_BIND_ADDRESS:-0.0.0.0}:${OBSERVER_SQL_HOST_PORT:-32881}:2881"
+      - "${OBSHELL_BIND_ADDRESS:-0.0.0.0}:${OBSHELL_HOST_PORT:-32886}:2886"
     logging: *bounded-logging
 
   minio:
@@ -242,8 +238,8 @@ services:
     cap_drop: [ALL]
     environment:
       HOST_ACCESS_IP: ${HOST_ACCESS_IP:-}
-      OBSERVER_SQL_BIND_ADDRESS: ${OBSERVER_SQL_BIND_ADDRESS:-127.0.0.1}
-      OBSHELL_BIND_ADDRESS: ${OBSHELL_BIND_ADDRESS:-127.0.0.1}
+      OBSERVER_SQL_BIND_ADDRESS: ${OBSERVER_SQL_BIND_ADDRESS:-0.0.0.0}
+      OBSHELL_BIND_ADDRESS: ${OBSHELL_BIND_ADDRESS:-0.0.0.0}
     configs:
       - source: host-info-init
         target: /opt/oceanseek/host-info-init.sh
