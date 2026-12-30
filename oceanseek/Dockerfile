@@ -1,5 +1,5 @@
 # The same resulting image is used by Operator and Compose.
-FROM quay.io/oceanbase/oceanbase-helper:2.4.0@sha256:df32d0d10ea3c16b941fcf15dbbf1e9de85205505a9077b5b882a7f9809c91ac AS helper
+FROM quay.io/oceanbase/oceanbase-helper:2.4.1@sha256:167c19c18b024d85e85e2df771220cc5e1a4bf12eff88e0ef8cc5bd8fc76c980 AS helper
 FROM scratch AS obshell-amd64
 ADD --checksum=sha256:6f864be226bfd77ade853dd98b9848761d3e82f2fff277f273f54efaabfb781f https://mirrors.oceanbase.com/community/stable/el/7/x86_64/obshell-4.5.1.3-12026111915.el7.x86_64.rpm /obshell.rpm
 
